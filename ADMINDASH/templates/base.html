@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CreoVibe Admin{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="app-body">
+
+<div class="layout" id="layout">
+
+  <!-- ── SIDEBAR ─────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="sidebar-logo-wrap">
+      <img src="{{ url_for('static', filename='images/logofinal.png') }}"
+           alt="CreoVibe"
+           onerror="this.style.display='none'"
+           style="height:48px; width:auto; object-fit:contain; filter:brightness(0) invert(1);">
+    </div>
+
+    <button class="sidebar-menu-btn" id="sidebarToggleBtn">
+      <i class="bi bi-list"></i>
+      <span class="sidebar-menu-label">Menu</span>
+    </button>
+
+    <nav class="sidebar-nav">
+      <a href="/dashboard"
+         class="nav-link {% if request.path == '/dashboard' %}active{% endif %}"
+         title="Dashboard">
+        <i class="bi bi-grid-1x2-fill"></i><span class="nav-text"> Dashboard</span>
+      </a>
+      <a href="/artists"
+         class="nav-link {% if request.path == '/artists' %}active{% endif %}"
+         title="Artists">
+        <i class="bi bi-music-note-beamed"></i><span class="nav-text"> Artists</span>
+      </a>
+      <a href="/clients"
+         class="nav-link {% if request.path == '/clients' %}active{% endif %}"
+         title="Clients">
+        <i class="bi bi-people-fill"></i><span class="nav-text"> Clients</span>
+      </a>
+      <a href="/bookings"
+         class="nav-link {% if request.path == '/bookings' %}active{% endif %}"
+         title="Bookings">
+        <i class="bi bi-calendar2-check-fill"></i><span class="nav-text"> Bookings</span>
+      </a>
+      <a href="/notifications"
+         class="nav-link {% if request.path == '/notifications' %}active{% endif %}"
+         title="Notifications">
+        <i class="bi bi-bell-fill"></i><span class="nav-text"> Notifications</span>
+        {% if notification_count is defined and notification_count > 0 %}
+        <span class="sidebar-badge">{{ notification_count }}</span>
+        {% endif %}
+      </a>
+      <a href="/feedback"
+         class="nav-link {% if request.path == '/feedback' %}active{% endif %}"
+         title="Feedback">
+        <i class="bi bi-chat-left-text-fill"></i><span class="nav-text"> Feedback</span>
+      </a>
+      <a href="/verification"
+         class="nav-link {% if request.path == '/verification' %}active{% endif %}"
+         title="Verification">
+        <i class="bi bi-shield-check"></i><span class="nav-text"> Verification</span>
+      </a>
+      <a href="/admin/categories"
+         class="nav-link {% if request.path == '/admin/categories' %}active{% endif %}"
+         title="Categories">
+        <i class="bi bi-tags-fill"></i><span class="nav-text"> Categories</span>
+      </a>
+      <a href="/admin/payments"
+         class="nav-link {% if request.path == '/admin/payments' %}active{% endif %}"
+         title="Payments">
+        <i class="bi bi-credit-card-2-front-fill"></i><span class="nav-text"> Payments</span>
+      </a>
+      <a href="/admin/subscription-plans"
+         class="nav-link {% if request.path == '/admin/subscription-plans' %}active{% endif %}"
+         title="Subscription Plans">
+        <i class="bi bi-star-fill"></i><span class="nav-text"> Subscription Plans</span>
+      </a>
+      <a href="/admin/calendar"
+         class="nav-link {% if request.path == '/admin/calendar' %}active{% endif %}"
+         title="Admin Calendar">
+        <i class="bi bi-calendar3"></i><span class="nav-text"> Admin Calendar</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="#" class="nav-link nav-link-logout"
+         onclick="if(confirm('Are you sure you want to logout?')) window.location.href='/logout'; return false;"
+         title="Logout">
+        <i class="bi bi-box-arrow-right"></i><span class="nav-text"> Logout</span>
+      </a>
+    </div>
+
+  </aside>
+
+  <!-- ── MAIN WRAP ──────────────────────────────────────── -->
+  <div class="main-wrap" id="mainWrap">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-title">{% block page_title %}CreoVibe Admin{% endblock %}</div>
+      <div class="topbar-right">
+        <a href="/notifications" class="topbar-icon" title="Notifications">
+          <i class="bi bi-bell-fill"></i>
+          {% if notification_count is defined and notification_count > 0 %}
+          <span class="topbar-badge">{{ notification_count }}</span>
+          {% endif %}
+        </a>
+        <!-- Avatar with dropdown -->
+        <div class="admin-avatar-wrap" id="avatarWrap">
+          <span class="topbar-avatar" id="avatarBtn" title="Admin">
+            {{ username[0]|upper if username else 'A' }}
+          </span>
+          <div class="admin-dropdown" id="adminDropdown">
+            <div class="admin-dropdown-header">
+              <div class="admin-dropdown-avatar">
+                {{ username[0]|upper if username else 'A' }}
+              </div>
+              <div>
+                <div class="admin-dropdown-name">{{ username if username else 'Admin' }}</div>
+                <div class="admin-dropdown-role">Administrator</div>
+              </div>
+            </div>
+            <div class="admin-dropdown-divider"></div>
+            <a href="/dashboard" class="admin-dropdown-item">
+              <i class="bi bi-grid-1x2-fill"></i> Dashboard
+            </a>
+            <div class="admin-dropdown-divider"></div>
+            <a href="#" class="admin-dropdown-item admin-dropdown-logout"
+               onclick="if(confirm('Are you sure you want to logout?')) window.location.href='/logout'; return false;">
+              <i class="bi bi-box-arrow-right"></i> Sign Out
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <style>
+      .admin-avatar-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+      }
+      #avatarBtn { cursor: pointer; user-select: none; }
+      .admin-dropdown {
+        display: none;
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: 220px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 12px 30px rgba(44,62,80,0.18);
+        border: 1px solid #e8eaf0;
+        z-index: 9999;
+        overflow: hidden;
+        animation: dropFade 0.18s ease;
+      }
+      .admin-dropdown.show { display: block; }
+      @keyframes dropFade {
+        from { opacity: 0; transform: translateY(-6px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      .admin-dropdown-header {
+        display: flex; align-items: center; gap: 12px;
+        padding: 14px 16px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      }
+      .admin-dropdown-avatar {
+        width: 36px; height: 36px; border-radius: 50%;
+        background: rgba(255,255,255,0.25);
+        border: 2px solid rgba(255,255,255,0.5);
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; font-weight: 700; font-size: 1rem;
+        flex-shrink: 0;
+      }
+      .admin-dropdown-name { color: #fff; font-weight: 700; font-size: 14px; }
+      .admin-dropdown-role { color: rgba(255,255,255,0.75); font-size: 11px; margin-top: 2px; }
+      .admin-dropdown-divider { border-top: 1px solid #f0f0f0; margin: 0; }
+      .admin-dropdown-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 11px 16px; color: #374151;
+        text-decoration: none; font-size: 13px; font-weight: 500;
+        transition: background 0.15s;
+      }
+      .admin-dropdown-item:hover { background: #f4f5fb; color: #667eea; }
+      .admin-dropdown-item i { font-size: 14px; width: 16px; text-align: center; }
+      .admin-dropdown-logout { color: #e53e3e !important; }
+      .admin-dropdown-logout:hover { background: #fff5f5 !important; color: #c53030 !important; }
+    </style>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flash-wrap">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <span class="footer-brand"><em>CreoVibe</em> — Admin Panel</span>
+    
+      <span class="footer-copy">© 2026 CreoVibe. All rights reserved.</span>
+    </footer>
+
+  </div>
+</div>
+
+<!-- Mobile overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Logout Modal -->
+<div class="modal fade" id="logoutModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title">
+          <i class="bi bi-box-arrow-right me-2 text-danger"></i>Confirm Logout
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-2">
+        <p class="mb-0" style="opacity:.8">Are you sure you want to log out?</p>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirmLogoutBtn">
+          <i class="bi bi-box-arrow-right me-1"></i>Logout
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+
+<script>
+(function () {
+  var layout    = document.getElementById('layout');
+  var sidebar   = document.getElementById('sidebar');
+  var overlay   = document.getElementById('sidebarOverlay');
+  var toggleBtn = document.getElementById('sidebarToggleBtn');
+  if (!layout) return;
+
+  function isDesktop() { return window.innerWidth >= 992; }
+
+  if (isDesktop() && localStorage.getItem('cv_sidebar_collapsed') === '1') {
+    layout.classList.add('no-trans');
+    layout.classList.add('sidebar-collapsed');
+    requestAnimationFrame(function () { layout.classList.remove('no-trans'); });
+  }
+
+  function setCollapsed(val) {
+    layout.classList.toggle('sidebar-collapsed', val);
+    localStorage.setItem('cv_sidebar_collapsed', val ? '1' : '0');
+  }
+
+  function openMobile()  { sidebar.classList.add('open');    overlay.classList.add('show'); }
+  function closeMobile() { sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', function () {
+      if (isDesktop()) {
+        setCollapsed(!layout.classList.contains('sidebar-collapsed'));
+      } else {
+        sidebar.classList.contains('open') ? closeMobile() : openMobile();
+      }
+    });
+  }
+
+  if (overlay) overlay.addEventListener('click', closeMobile);
+  window.addEventListener('resize', function () { if (isDesktop()) closeMobile(); });
+})();
+
+/* ── Avatar dropdown ── */
+(function () {
+  var btn      = document.getElementById('avatarBtn');
+  var dropdown = document.getElementById('adminDropdown');
+  if (!btn || !dropdown) return;
+
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    dropdown.classList.toggle('show');
+  });
+
+  document.addEventListener('click', function (e) {
+    if (!dropdown.contains(e.target) && e.target !== btn) {
+      dropdown.classList.remove('show');
+    }
+  });
+})();
+
+/* ── Logout button — guaranteed navigation ── */
+document.addEventListener('DOMContentLoaded', function () {
+  var logoutBtn = document.getElementById('confirmLogoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', function () {
+      window.location.replace('/logout');
+    });
+  }
+});
+</script>
+
+</body>
+</html>

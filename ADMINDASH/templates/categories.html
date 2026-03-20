@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+
+{% block title %}Category Management | CreoVibe Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/categories.css') }}">
+<style>
+.page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.btn-primary { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%) !important; color:white !important; border:none !important; padding:5px 12px; border-radius:6px; font-weight:600; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:8px; transition:all 0.3s ease; }
+.btn-primary:hover { background:linear-gradient(135deg,#764ba2 0%,#667eea 100%) !important; box-shadow:0 4px 12px rgba(102,126,234,0.3); transform:translateY(-1px); }
+.table-container { background:white; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,0.06); border:1px solid #f3f4f6; overflow:hidden; }
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; padding:8px 12px; color:#6b7280; font-weight:600; border-bottom:1px solid #f3f4f6; text-transform:uppercase; font-size:11px; background:#fafafa; }
+td { padding:8px 12px; border-bottom:1px solid #f3f4f6; color:#1f2937; font-size:13px; }
+tr:hover td { background-color:#f9fafb; }
+.action-icon-btn { width:28px; height:28px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; cursor:pointer; transition:all 0.2s; border:none; background:white; }
+.btn-edit { border:1.5px solid #667eea; color:#667eea; }
+.btn-delete { border:1.5px solid #dc2626; color:#dc2626; }
+.btn-edit:hover { background:#f0f4ff; }
+.btn-delete:hover { background:#fef2f2; }
+.modal { display:none; position:fixed; z-index:9999; left:0; top:0; width:100%; height:100%; background-color:rgba(0,0,0,0.5); align-items:center; justify-content:center; backdrop-filter:blur(2px); }
+.modal-content { background:white; width:100%; max-width:440px; border-radius:10px; box-shadow:0 10px 25px rgba(0,0,0,0.2); position:relative; padding:0; overflow:hidden; animation:modalFadeIn 0.3s ease-out; }
+@keyframes modalFadeIn { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+.modal-header { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); padding:14px 18px; display:flex; justify-content:space-between; align-items:center; }
+.modal-header h3 { color:white; margin:0; font-size:15px; font-weight:600; }
+.close-btn { color:white; font-size:20px; font-weight:bold; cursor:pointer; line-height:1; transition:0.2s; opacity:0.8; }
+.close-btn:hover { opacity:1; }
+.modal-body { padding:16px 18px; }
+.modal-body label { display:block; margin-bottom:4px; font-weight:600; color:#4a5568; font-size:12px; }
+.modal-body input { width:100%; padding:7px 10px; border:1px solid #e2e8f0; border-radius:6px; font-size:13px; transition:all 0.3s ease; box-sizing:border-box; }
+.modal-body input:focus { border-color:#667eea; outline:none; box-shadow:0 0 0 3px rgba(102,126,234,0.1); }
+.modal-footer { padding:12px 18px; border-top:1px solid #edf2f7; display:flex; justify-content:flex-end; gap:8px; background:#f8fafc; }
+.btn-outline { background:white !important; border:1.5px solid #667eea !important; color:#667eea !important; padding:5px 12px; border-radius:6px; font-weight:600; font-size:12px; cursor:pointer; transition:all 0.3s ease; }
+.btn-outline:hover { background:#f0f4ff !important; }
+.btn-gradient { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%) !important; color:white !important; border:none !important; padding:5px 12px; border-radius:6px; font-weight:600; font-size:12px; cursor:pointer; transition:all 0.3s ease; }
+.btn-gradient:hover { background:linear-gradient(135deg,#764ba2 0%,#667eea 100%) !important; box-shadow:0 4px 12px rgba(102,126,234,0.3); }
+</style>
+{% endblock %}
+
+{% block page_title %}Category Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2 style="font-size:18px; font-weight:600; color:#1f2937; margin:0;">Category Management</h2>
+    <button class="btn-primary" type="button" onclick="openCategoryModal()">
+        <i class="bi bi-plus-lg"></i> Add Category
+    </button>
+</div>
+
+<div class="table-container">
+    <table id="categoriesTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Category Name</th>
+                <th>Created At</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="categoriesTableBody"></tbody>
+    </table>
+    <div id="emptyState" class="empty-state" style="display:none; text-align:center; padding:40px;">
+        <i class="bi bi-tags-fill" style="font-size:48px; color:#d1d5db; margin-bottom:16px; display:block;"></i>
+        <h3 style="color:#4b5563;">No Categories Found</h3>
+        <p style="color:#9ca3af;">Add your first category to make it available for artists.</p>
+    </div>
+</div>
+
+<!-- Category Modal -->
+<div id="categoryModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="categoryModalTitle">Add Category</h3>
+            <span class="close-btn" onclick="closeCategoryModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="categoryNameInput">Category Name *</label>
+                <input type="text" id="categoryNameInput" maxlength="100" placeholder="Enter category name">
+                <small id="categoryNameError" class="form-error"
+                       style="color:#ef4444; font-size:12px; display:block; margin-top:4px;"></small>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-outline" type="button" onclick="closeCategoryModal()">Cancel</button>
+            <button class="btn-gradient" type="button" onclick="saveCategory()">Save Category</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let categories = [];
+let editingCategoryId = null;
+
+function formatDate(value) {
+    if (!value) return '-';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+function renderCategories() {
+    const tbody = document.getElementById('categoriesTableBody');
+    const emptyState = document.getElementById('emptyState');
+    const table = document.getElementById('categoriesTable');
+    tbody.innerHTML = '';
+    if (!categories.length) {
+        table.style.display = 'none';
+        emptyState.style.display = 'block';
+        return;
+    }
+    table.style.display = 'table';
+    emptyState.style.display = 'none';
+    categories.forEach(category => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${category.category_id}</td>
+            <td><strong>${category.category_name}</strong></td>
+            <td>${formatDate(category.created_at)}</td>
+            <td>
+                <div style="display:flex; gap:4px;">
+                    <button class="action-icon-btn btn-edit" type="button"
+                            onclick="openCategoryModal(${category.category_id})" title="Edit">
+                        <i class="bi bi-pencil-fill"></i>
+                    </button>
+                    <button class="action-icon-btn btn-delete" type="button"
+                            onclick="deleteCategory(${category.category_id})" title="Delete">
+                        <i class="bi bi-trash-fill"></i>
+                    </button>
+                </div>
+            </td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+async function loadCategories() {
+    try {
+        const response = await fetch('/api/admin/categories', { credentials: 'include' });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'Failed to load categories');
+        categories = data.categories || [];
+        renderCategories();
+    } catch (error) { alert(`Error loading categories: ${error.message}`); }
+}
+
+function openCategoryModal(categoryId = null) {
+    editingCategoryId = categoryId;
+    const input = document.getElementById('categoryNameInput');
+    const error = document.getElementById('categoryNameError');
+    error.textContent = '';
+    input.value = '';
+    if (categoryId) {
+        const category = categories.find(c => c.category_id === categoryId);
+        document.getElementById('categoryModalTitle').textContent = 'Edit Category';
+        input.value = category ? category.category_name : '';
+    } else {
+        document.getElementById('categoryModalTitle').textContent = 'Add Category';
+    }
+    document.getElementById('categoryModal').style.display = 'flex';
+    input.focus();
+}
+
+function closeCategoryModal() {
+    document.getElementById('categoryModal').style.display = 'none';
+    editingCategoryId = null;
+}
+
+async function saveCategory() {
+    const input = document.getElementById('categoryNameInput');
+    const error = document.getElementById('categoryNameError');
+    const categoryName = input.value.trim();
+    if (!categoryName) { error.textContent = 'Category name is required'; return; }
+    error.textContent = '';
+    try {
+        let response;
+        if (editingCategoryId) {
+            response = await fetch(`/api/admin/categories/${editingCategoryId}`, {
+                method: 'PUT', headers: {'Content-Type':'application/json'},
+                credentials: 'include', body: JSON.stringify({category_name: categoryName})
+            });
+        } else {
+            response = await fetch('/api/admin/categories', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                credentials: 'include', body: JSON.stringify({category_name: categoryName})
+            });
+        }
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'Failed to save category');
+        closeCategoryModal();
+        await loadCategories();
+        alert(data.message || 'Category saved successfully');
+    } catch (err) { error.textContent = err.message; }
+}
+
+async function deleteCategory(categoryId) {
+    const category = categories.find(c => c.category_id === categoryId);
+    if (!confirm(`Delete category "${category ? category.category_name : categoryId}"?`)) return;
+    try {
+        const response = await fetch(`/api/admin/categories/${categoryId}`, {
+            method: 'DELETE', credentials: 'include'
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'Failed to delete category');
+        await loadCategories();
+        alert(data.message || 'Category deleted successfully');
+    } catch (error) { alert(`Error: ${error.message}`); }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadCategories();
+    window.onclick = function(event) {
+        if (event.target === document.getElementById('categoryModal')) closeCategoryModal();
+    };
+});
+</script>
+{% endblock %}

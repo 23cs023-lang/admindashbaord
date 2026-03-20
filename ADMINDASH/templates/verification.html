@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+
+{% block title %}Artist Verification | CreoVibe Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/verification.css') }}">
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --text-dark: #2d3748;
+        --text-gray: #718096;
+        --border-color: #e2e8f0;
+        --bg-light: #f7fafc;
+    }
+    .page-container { padding: 0; }
+    .header-section { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    .header-section h2 { font-size:18px; font-weight:600; color:#1f2937; margin:0; }
+    .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+    .stat-card { background:white; padding:12px 16px; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,0.06); border-left:4px solid var(--border-color); }
+    .stat-card.stat-total { border-left-color:#667eea; }
+    .stat-card.stat-pending { border-left-color:#d97706; }
+    .stat-card.stat-approved { border-left-color:#16a34a; }
+    .stat-card.stat-rejected { border-left-color:#dc2626; }
+    .stat-label { font-size:11px; font-weight:600; color:#6b7280; text-transform:uppercase; display:block; margin-bottom:4px; }
+    .stat-number { font-size:22px; font-weight:700; color:#1f2937; }
+    .filter-bar { display:flex; gap:6px; }
+    .filter-btn { padding:4px 12px; border-radius:6px; font-size:12px; background:white; border:1.5px solid #667eea; color:#667eea; cursor:pointer; transition:all 0.2s; }
+    .filter-btn.active { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); border:none; color:white; }
+    .table-container { background:white; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,0.06); border:1px solid #f3f4f6; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; }
+    th { padding:8px 12px; font-size:11px; text-transform:uppercase; color:#6b7280; font-weight:600; background:#fafafa; text-align:left; border-bottom:2px solid #f3f4f6; }
+    td { padding:8px 12px; font-size:13px; color:#1f2937; border-bottom:1px solid #f9fafb; vertical-align:middle; }
+    tr:hover td { background:#f9fafb; }
+    .status-badge { font-size:11px; font-weight:600; padding:2px 8px; border-radius:4px; display:inline-block; }
+    .status-pending { background:#fffbeb; color:#d97706; }
+    .status-approved { background:#f0fdf4; color:#16a34a; }
+    .status-rejected { background:#fef2f2; color:#dc2626; }
+    .action-icon-btn { width:28px; height:28px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; cursor:pointer; transition:all 0.2s; border:none; background:white; }
+    .btn-view { background:#667eea; color:white; }
+    .btn-approve { border:1.5px solid #16a34a; color:#16a34a; background:white; }
+    .btn-reject { border:1.5px solid #dc2626; color:#dc2626; background:white; }
+    .action-icon-btn:hover { opacity:0.9; transform:translateY(-1px); }
+    .btn-approve:hover { background:#f0fdf4; }
+    .btn-reject:hover { background:#fef2f2; }
+    .view-link { font-size:12px; color:#667eea; text-decoration:none; background:none; border:none; padding:2px 6px; cursor:pointer; display:inline-flex; align-items:center; gap:4px; border-radius:4px; transition:background 0.15s; }
+    .view-link:hover { background:#eef2ff; text-decoration:underline; }
+    .no-doc { font-size:11px; color:#9ca3af; font-style:italic; }
+    .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; backdrop-filter:blur(4px); justify-content:center; align-items:center; padding:20px; }
+    .modal-content { background:white; width:100%; max-width:480px; border-radius:10px; overflow:hidden; animation:modalScale 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes modalScale { from{transform:scale(0.85);opacity:0} to{transform:scale(1);opacity:1} }
+    .modal-header { background:var(--primary-gradient); padding:14px 18px; color:white; display:flex; justify-content:space-between; align-items:center; }
+    .modal-header h3 { margin:0; font-size:15px; font-weight:600; }
+    .modal-close-btn { background:none; border:none; color:white; font-size:16px; cursor:pointer; display:flex; align-items:center; opacity:0.8; }
+    .modal-close-btn:hover { opacity:1; }
+    .modal-body { padding:16px 18px; max-height:70vh; overflow-y:auto; }
+    .modal-footer { padding:12px 18px; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px; background:#f9fafb; }
+    .btn-modal { padding:5px 12px; border-radius:6px; font-weight:600; cursor:pointer; font-size:12px; transition:all 0.2s; border:none; }
+    .btn-secondary { background:white; border:1.5px solid #667eea; color:#667eea; }
+    .btn-primary { background:var(--primary-gradient); color:white; }
+    .textarea-notes { width:100%; padding:7px 10px; border:1px solid var(--border-color); border-radius:6px; font-size:13px; margin-top:8px; outline:none; box-sizing:border-box; }
+    .textarea-notes:focus { border-color:#667eea; box-shadow:0 0 0 3px rgba(102,126,234,0.1); }
+    .empty-state { text-align:center; padding:80px 40px; background:white; border-radius:20px; box-shadow:0 4px 20px rgba(0,0,0,0.05); }
+    .empty-state i { font-size:64px; background:var(--primary-gradient); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:24px; display:block; }
+    .info-item { margin-bottom:12px; }
+    .info-label { font-size:11px; font-weight:600; color:#6b7280; text-transform:uppercase; display:block; margin-bottom:3px; }
+    .info-value { font-size:13px; color:#1f2937; font-weight:500; display:block; }
+    .doc-btn { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; text-decoration:none; transition:all 0.2s; }
+    .doc-btn-portfolio { background:#eef2ff; color:#4f46e5; border:1px solid #c7d2fe; }
+    .doc-btn-portfolio:hover { background:#e0e7ff; }
+    .doc-btn-id { background:#fff7ed; color:#c2410c; border:1px solid #fed7aa; }
+    .doc-btn-id:hover { background:#ffedd5; }
+</style>
+{% endblock %}
+
+{% block page_title %}Artist Verification{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+    <div class="stats-grid">
+        <div class="stat-card stat-total">
+            <span class="stat-label">Total Artists</span>
+            <span class="stat-number">{{ stats.total }}</span>
+        </div>
+        <div class="stat-card stat-pending">
+            <span class="stat-label">Pending Approval</span>
+            <span class="stat-number">{{ stats.pending }}</span>
+        </div>
+        <div class="stat-card stat-approved">
+            <span class="stat-label">Approved</span>
+            <span class="stat-number">{{ stats.verified }}</span>
+        </div>
+        <div class="stat-card stat-rejected">
+            <span class="stat-label">Rejected</span>
+            <span class="stat-number">{{ stats.rejected }}</span>
+        </div>
+    </div>
+
+    <div class="header-section">
+        <h2>Artist Verification</h2>
+        <div class="filter-bar">
+            <button class="filter-btn active" data-status="all">All Profiles</button>
+            <button class="filter-btn" data-status="pending">Pending</button>
+            <!-- BUG FIX: data-status must match DB value "approved" not "verified" -->
+            <button class="filter-btn" data-status="approved">Approved</button>
+            <button class="filter-btn" data-status="rejected">Rejected</button>
+        </div>
+    </div>
+
+    {% if artists %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Submitted</th>
+                    <th>Portfolio</th>
+                    <th>ID Proof</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for artist in artists %}
+                {# BUG FIX: data-status uses artist.verification_status which is "approved"/"pending"/"rejected" #}
+                <tr class="artist-row"
+                    data-status="{{ artist.verification_status|lower if artist.verification_status else 'pending' }}">
+
+                    <td style="font-family:monospace; color:#6b7280;">#{{ artist.id }}</td>
+
+                    <td style="font-weight:600;">{{ artist.name }}</td>
+
+                    <td>{{ artist.category or 'Professional Artist' }}</td>
+
+                    <td>
+                        {% if artist.created_at %}
+                            {{ artist.created_at if artist.created_at is string else artist.created_at.strftime('%d %b %Y') }}
+                        {% else %}N/A{% endif %}
+                    </td>
+
+                    {# BUG FIX: these were outside <td> tags before — now properly wrapped #}
+                    <td>
+                        {% if artist.portfolio_path %}
+                            {# Strip any path prefix so we just get the filename #}
+                            {% set pfile = artist.portfolio_path.split('/')[-1] %}
+                            <a href="{{ url_for('static', filename='uploads/portfolios/' + pfile) }}"
+                               target="_blank" class="view-link">
+                                <i class="bi bi-file-earmark-person"></i> View
+                            </a>
+                        {% else %}
+                            <span class="no-doc">None</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if artist.verification_document %}
+                            {% set idfile = artist.verification_document.split('/')[-1] %}
+                            <a href="{{ url_for('static', filename='uploads/id_proofs/' + idfile) }}"
+                               target="_blank" class="view-link">
+                                <i class="bi bi-card-image"></i> View
+                            </a>
+                        {% else %}
+                            <span class="no-doc">None</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <span class="status-badge status-{{ (artist.verification_status or 'pending')|lower }}">
+                            {{ (artist.verification_status or 'Pending')|capitalize }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <div style="display:flex; gap:4px;">
+                            <button class="action-icon-btn btn-view"
+                                    data-artist="{{ artist|tojson|forceescape }}"
+                                    onclick="showDetails(this)" title="View Details">
+                                <i class="bi bi-eye-fill"></i>
+                            </button>
+                            {% if (artist.verification_status or '')|lower != 'approved' %}
+                            <button class="action-icon-btn btn-approve"
+                                    onclick="openApproveModal({{ artist.id }}, '{{ artist.name }}')"
+                                    title="Approve">
+                                <i class="bi bi-check-lg"></i>
+                            </button>
+                            {% endif %}
+                            {% if (artist.verification_status or '')|lower != 'rejected' %}
+                            <button class="action-icon-btn btn-reject"
+                                    onclick="openRejectModal({{ artist.id }}, '{{ artist.name }}')"
+                                    title="Reject">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-person-check-fill"></i>
+        <h3>No Verification Requests</h3>
+        <p style="color:var(--text-gray);">All clear! There are no artist profiles waiting for approval.</p>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- Details Modal -->
+<div class="modal-overlay" id="detailsModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Artist Profile Details</h3>
+            <button class="modal-close-btn" onclick="closeModal('detailsModal')">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="detailsBody"></div>
+        <div class="modal-footer">
+            <button class="btn-modal btn-secondary" onclick="closeModal('detailsModal')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Approve Modal -->
+<div class="modal-overlay" id="approveModal">
+    <div class="modal-content" style="max-width:400px;">
+        <div class="modal-header" style="background:#48bb78;">
+            <h3>Confirm Approval</h3>
+            <button class="modal-close-btn" onclick="closeModal('approveModal')">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal-body" style="text-align:center;">
+            <i class="bi bi-check-circle-fill"
+               style="font-size:48px; color:#48bb78; margin-bottom:16px; display:block;"></i>
+            <p style="margin:0; font-weight:600; color:var(--text-dark);">
+                Are you sure you want to approve <span id="approveName"></span>?
+            </p>
+            <p style="margin-top:8px; font-size:14px; color:var(--text-gray);">
+                This will enable their profile on the platform.
+            </p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal btn-secondary" onclick="closeModal('approveModal')">Cancel</button>
+            <button class="btn-modal" style="background:#48bb78; color:white;"
+                    onclick="handleApprove()">Confirm Approval</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal-overlay" id="rejectModal">
+    <div class="modal-content">
+        <div class="modal-header" style="background:#f56565;">
+            <h3>Reject Application</h3>
+            <button class="modal-close-btn" onclick="closeModal('rejectModal')">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p style="margin:0 0 16px; font-weight:600;">
+                Reason for rejecting <span id="rejectName"></span>:
+            </p>
+            <textarea id="rejectionReason" class="textarea-notes" rows="4"
+                      placeholder="Briefly explain the reason for rejection..."></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal btn-secondary" onclick="closeModal('rejectModal')">Cancel</button>
+            <button class="btn-modal" style="background:#f56565; color:white;"
+                    onclick="handleReject()">Reject Application</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+
+// BUG FIX: filter now matches "approved" (DB value) not "verified"
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        const status = this.dataset.status;
+        document.querySelectorAll('.artist-row').forEach(row => {
+            if (status === 'all') {
+                row.style.display = '';
+            } else {
+                row.style.display = (row.dataset.status === status) ? '' : 'none';
+            }
+        });
+    });
+});
+
+function showDetails(btn) {
+    const artist = JSON.parse(btn.getAttribute('data-artist'));
+
+    // Build portfolio link
+    let portfolioHtml = '<span style="color:#9ca3af; font-size:12px;">Not uploaded</span>';
+    if (artist.portfolio_path) {
+        const pfile = artist.portfolio_path.split('/').pop();
+        portfolioHtml = `<a href="/static/uploads/portfolios/${pfile}" target="_blank" class="doc-btn doc-btn-portfolio">
+            <i class="bi bi-file-earmark-person"></i> View Portfolio
+        </a>`;
+    }
+
+    // Build ID proof link
+    let idHtml = '<span style="color:#9ca3af; font-size:12px;">Not uploaded</span>';
+    if (artist.verification_document) {
+        const idfile = artist.verification_document.split('/').pop();
+        idHtml = `<a href="/static/uploads/id_proofs/${idfile}" target="_blank" class="doc-btn doc-btn-id">
+            <i class="bi bi-card-image"></i> View ID Proof
+        </a>`;
+    }
+
+    document.getElementById('detailsBody').innerHTML = `
+        <div style="display:flex; gap:20px; align-items:center; margin-bottom:20px;">
+            <div style="width:72px; height:72px; border-radius:50%; background:#edf2f7; display:flex; align-items:center; justify-content:center; font-size:28px; color:#cbd5e0; flex-shrink:0;">
+                <i class="bi bi-person-fill"></i>
+            </div>
+            <div>
+                <h4 style="margin:0 0 4px; font-size:20px; font-weight:800;">${artist.name}</h4>
+                <span class="status-badge status-${(artist.verification_status||'pending').toLowerCase()}">${artist.verification_status||'Pending'}</span>
+            </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;">
+            <div class="info-item"><span class="info-label">Email</span><span class="info-value">${artist.email||'N/A'}</span></div>
+            <div class="info-item"><span class="info-label">Phone</span><span class="info-value">${artist.phone||'N/A'}</span></div>
+            <div class="info-item"><span class="info-label">Category</span><span class="info-value">${artist.category||'N/A'}</span></div>
+            <div class="info-item"><span class="info-label">Experience</span><span class="info-value">${artist.experience||'0'} years</span></div>
+            <div class="info-item"><span class="info-label">Gender</span><span class="info-value">${artist.gender||'N/A'}</span></div>
+            <div class="info-item"><span class="info-label">Location</span><span class="info-value">${artist.location||'N/A'}</span></div>
+        </div>
+
+        <div style="border-top:1px solid #f3f4f6; padding-top:14px; margin-bottom:14px;">
+            <div class="info-label" style="margin-bottom:8px;">Documents</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                ${portfolioHtml}
+                ${idHtml}
+            </div>
+        </div>
+
+        <div class="info-item">
+            <span class="info-label">Bio / Description</span>
+            <p style="margin:4px 0 0; font-size:13px; color:#4a5568; line-height:1.6;">${artist.description||'No description provided.'}</p>
+        </div>`;
+
+    document.getElementById('detailsModal').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+let currentId = null;
+
+function openApproveModal(id, name) {
+    currentId = id;
+    document.getElementById('approveName').textContent = name;
+    document.getElementById('approveModal').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+// BUG FIX: send 'approved' (lowercase) to match backend _normalize_verification_status()
+async function handleApprove() { await submitVerification('approved', ''); }
+
+function openRejectModal(id, name) {
+    currentId = id;
+    document.getElementById('rejectName').textContent = name;
+    document.getElementById('rejectionReason').value = '';
+    document.getElementById('rejectModal').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+async function handleReject() {
+    const reason = document.getElementById('rejectionReason').value;
+    if (!reason.trim()) { alert('Please provide a reason for rejection.'); return; }
+    // BUG FIX: send 'rejected' (lowercase)
+    await submitVerification('rejected', reason);
+}
+
+async function submitVerification(status, notes) {
+    try {
+        const response = await fetch(`/api/artists/${currentId}/verify`, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            credentials: 'include',
+            body: JSON.stringify({ status, notes, verified_by: '{{ username }}' })
+        });
+        const data = await response.json();
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + (data.error || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error(error);
+        alert('Failed to connect to the server.');
+    }
+}
+</script>
+{% endblock %}

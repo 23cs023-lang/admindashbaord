@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}Subscription Plans | CreoVibe Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/subscription_pl.css') }}">
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --hover-gradient: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    }
+    .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    .btn-gradient { background:var(--primary-gradient); color:white !important; border:none; padding:5px 14px; border-radius:6px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; font-size:12px; gap:8px; transition:all 0.3s ease; }
+    .btn-gradient:hover { background:var(--hover-gradient); box-shadow:0 4px 15px rgba(102,126,234,0.4); transform:translateY(-1px); }
+    .plans-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+    .plan-card { background:white; border-radius:10px; padding:20px; box-shadow:0 2px 8px rgba(0,0,0,0.07); border:1px solid #f3f4f6; display:flex; flex-direction:column; }
+    .plan-card.plan-basic   { border-top:3px solid #667eea; }
+    .plan-card.plan-premium { border-top:3px solid #764ba2; }
+    .plan-card.plan-pro     { border-top:3px solid #f59e0b; }
+    .plan-header-row { display:flex; justify-content:space-between; align-items:center; }
+    .plan-name { font-size:16px; font-weight:700; color:#1f2937; }
+    .plan-badge { font-size:11px; font-weight:600; padding:2px 8px; border-radius:4px; }
+    .plan-badge.active   { background:#f0fdf4; color:#16a34a; }
+    .plan-badge.inactive { background:#f9fafb; color:#6b7280; }
+    .plan-price-block { margin:12px 0; }
+    .plan-price    { font-size:28px; font-weight:800; color:#667eea; }
+    .plan-duration { font-size:12px; color:#6b7280; }
+    .plan-divider  { border-top:1px solid #f3f4f6; margin:12px 0; }
+    .features-label { font-size:11px; text-transform:uppercase; color:#6b7280; font-weight:600; margin-bottom:8px; }
+    .plan-feature  { font-size:13px; color:#374151; padding:3px 0; display:flex; align-items:center; gap:6px; }
+    .plan-feature i { color:#667eea; font-size:11px; }
+    .plan-id { font-size:11px; color:#9ca3af; margin-top:4px; }
+    .plan-action-row { display:flex; gap:8px; align-items:center; }
+    .plan-btn { flex:1; padding:6px; font-size:12px; border-radius:6px; background:white; display:inline-flex; align-items:center; justify-content:center; gap:5px; cursor:pointer; transition:all 0.2s; }
+    .btn-edit-plan   { border:1.5px solid #667eea; color:#667eea; }
+    .btn-edit-plan:hover { background:#667eea; color:white; }
+    .btn-deact-plan  { border:1.5px solid #dc2626; color:#dc2626; }
+    .btn-deact-plan:hover { background:#dc2626; color:white; }
+    .btn-notify-plan { width:32px; height:32px; flex:none; padding:0; border:1.5px solid #d97706; color:#d97706; border-radius:6px; background:white; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s; }
+    .btn-notify-plan:hover { background:#d97706; color:white; }
+    .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:10000; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+    .modal-container { background:white; width:100%; max-width:440px; border-radius:10px; overflow:hidden; box-shadow:0 10px 25px rgba(0,0,0,0.2); animation:slideUp 0.3s ease-out; }
+    @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+    .modal-header { background:var(--primary-gradient); padding:14px 18px; color:white; display:flex; justify-content:space-between; align-items:center; }
+    .modal-header h3 { margin:0; font-size:15px; font-weight:600; }
+    .modal-close { background:none; border:none; color:white; font-size:20px; cursor:pointer; opacity:0.8; transition:opacity 0.2s; }
+    .modal-close:hover { opacity:1; }
+    .modal-body { padding:16px 18px; }
+    .form-group { margin-bottom:12px; }
+    .form-group label { display:block; margin-bottom:4px; font-weight:600; color:#4a5568; font-size:12px; }
+    .form-group input, .form-group select, .form-group textarea { width:100%; padding:7px 10px; border:1px solid #e2e8f0; border-radius:6px; font-size:13px; transition:all 0.2s; box-sizing:border-box; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color:#667eea; outline:none; box-shadow:0 0 0 3px rgba(102,126,234,0.1); }
+    .form-error { color:#e53e3e; font-size:11px; margin-top:4px; display:block; }
+    .modal-footer { padding:12px 18px; border-top:1px solid #edf2f7; display:flex; justify-content:flex-end; gap:8px; background:#f8fafc; }
+    .btn-cancel { padding:5px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; background:white; border:1.5px solid #667eea; color:#667eea; }
+    .btn-cancel:hover { background:#f0f0ff; }
+    .empty-state { text-align:center; padding:60px 20px; }
+    .empty-state i { font-size:4rem; color:#e2e8f0; margin-bottom:20px; display:block; }
+    .empty-state h3 { font-size:1.5rem; color:#4a5568; margin-bottom:10px; }
+</style>
+{% endblock %}
+
+{% block page_title %}Subscription Plans{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2 style="font-size:18px; font-weight:600; color:#1f2937; margin:0;">
+        Subscription Plan Management (<span id="plan-count">{{ plans_count }}</span>)
+    </h2>
+    <button class="btn-gradient" type="button" onclick="openPlanModal()">
+        <i class="bi bi-plus-lg"></i> Add New Plan
+    </button>
+</div>
+
+<div id="plansGrid" class="plans-grid"></div>
+
+<div id="plansEmptyState" class="empty-state" style="display:none;">
+    <i class="bi bi-layers-fill"></i>
+    <h3>No Subscription Plans Found</h3>
+    <p>Add a plan to make it available for new subscriptions.</p>
+</div>
+
+<!-- Add / Edit Plan Modal -->
+<div id="planModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3 id="planModalTitle">Add New Plan</h3>
+            <button class="modal-close" onclick="closePlanModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="planNameInput">Plan Name *</label>
+                <input type="text" id="planNameInput" maxlength="100" placeholder="e.g. Premium Membership">
+                <small id="planNameError" class="form-error"></small>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                <div class="form-group">
+                    <label for="amountInput">Amount (₹) *</label>
+                    <input type="number" id="amountInput" min="0" step="0.01" placeholder="99.00">
+                    <small id="amountError" class="form-error"></small>
+                </div>
+                <div class="form-group">
+                    <label for="durationInput">Duration (Days) *</label>
+                    <input type="number" id="durationInput" min="1" step="1" placeholder="30">
+                    <small id="durationError" class="form-error"></small>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="featuresInput">Features List</label>
+                <textarea id="featuresInput" rows="3" placeholder="Enter plan features (one per line)"></textarea>
+                <small id="featuresError" class="form-error"></small>
+            </div>
+            <div class="form-group">
+                <label for="statusInput">Initial Status</label>
+                <select id="statusInput">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+                <small id="statusError" class="form-error"></small>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel" onclick="closePlanModal()">Cancel</button>
+            <button class="btn-gradient" onclick="savePlan()">
+                <i class="bi bi-floppy-fill"></i> Save Plan
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let plans = {{ plans|tojson }};
+let editingPlanId = null;
+
+function escapeHtml(value) {
+    return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function normalizeStatus(value) { return (value||'active').toString().toLowerCase()==='inactive'?'inactive':'active'; }
+function renderPlans() {
+    const grid = document.getElementById('plansGrid');
+    const emptyState = document.getElementById('plansEmptyState');
+    grid.innerHTML = '';
+    if (!plans.length) { grid.style.display='none'; emptyState.style.display='block'; return; }
+    grid.style.display='grid'; emptyState.style.display='none';
+    plans.forEach(plan => {
+        const isInactive = normalizeStatus(plan.Status) === 'inactive';
+        let planThemeClass = 'plan-basic';
+        const lowerName = (plan.Plan_Name||'').toLowerCase();
+        if (lowerName.includes('pro')) planThemeClass = 'plan-pro';
+        else if (lowerName.includes('premium')) planThemeClass = 'plan-premium';
+        let featuresHtml = '';
+        if (plan.Features) {
+            const featureList = plan.Features.split(/[\n,+]+/).map(f=>f.trim()).filter(f=>f);
+            featuresHtml = `<div class="features-label">Features</div>`;
+            featureList.forEach(f => {
+                featuresHtml += `<div class="plan-feature"><i class="bi bi-check-lg"></i> ${escapeHtml(f)}</div>`;
+            });
+        } else {
+            featuresHtml = `<div class="features-label">Features</div><div class="plan-feature" style="color:#9ca3af;">No features listed</div>`;
+        }
+        const div = document.createElement('div');
+        div.className = `plan-card ${planThemeClass}`;
+        div.innerHTML = `
+            <div class="plan-header-row">
+                <div class="plan-name">${escapeHtml(plan.Plan_Name)}</div>
+                <div class="plan-badge ${isInactive?'inactive':'active'}">${isInactive?'INACTIVE':'ACTIVE'}</div>
+            </div>
+            <div class="plan-price-block">
+                <div class="plan-price">₹${Number(plan.Amount||0).toLocaleString()}</div>
+                <div class="plan-duration">${Number(plan.Duration_Days||0)} Days</div>
+            </div>
+            <div class="plan-divider"></div>
+            ${featuresHtml}
+            <div class="plan-id">Plan #${Number(plan.Plan_ID)}</div>
+            <div class="plan-divider" style="margin:14px 0 12px 0;"></div>
+            <div class="plan-action-row">
+                <button class="plan-btn btn-edit-plan" onclick="openPlanModal(${Number(plan.Plan_ID)})">
+                    <i class="bi bi-pencil-fill"></i> Edit
+                </button>
+                <button class="plan-btn btn-deact-plan" onclick="deactivatePlan(${Number(plan.Plan_ID)})" ${isInactive?'disabled':''}>
+                    <i class="bi bi-slash-circle-fill"></i> Deactivate
+                </button>
+                <form method="post" action="/admin/subscription-plans/${Number(plan.Plan_ID)}/notify"
+                      onsubmit="return confirmNotify()" style="margin:0; display:flex;">
+                    <button class="btn-notify-plan" type="submit" title="Notify Artists">
+                        <i class="bi bi-bell-fill"></i>
+                    </button>
+                </form>
+            </div>`;
+        grid.appendChild(div);
+    });
+}
+function clearErrors() {
+    ['planNameError','amountError','durationError','featuresError','statusError'].forEach(id => {
+        document.getElementById(id).textContent = '';
+    });
+}
+function openPlanModal(planId = null) {
+    editingPlanId = planId;
+    clearErrors();
+    const nameInput = document.getElementById('planNameInput');
+    if (planId) {
+        const plan = plans.find(item => Number(item.Plan_ID) === Number(planId));
+        document.getElementById('planModalTitle').textContent = 'Edit Plan';
+        nameInput.value = plan ? plan.Plan_Name : '';
+        document.getElementById('amountInput').value = plan ? Number(plan.Amount||0) : '';
+        document.getElementById('durationInput').value = plan ? Number(plan.Duration_Days||0) : '';
+        document.getElementById('featuresInput').value = plan ? (plan.Features||'') : '';
+        document.getElementById('statusInput').value = plan ? normalizeStatus(plan.Status) : 'active';
+    } else {
+        document.getElementById('planModalTitle').textContent = 'Add New Plan';
+        nameInput.value = '';
+        document.getElementById('amountInput').value = '';
+        document.getElementById('durationInput').value = '';
+        document.getElementById('featuresInput').value = '';
+        document.getElementById('statusInput').value = 'active';
+    }
+    document.getElementById('planModal').style.display = 'flex';
+    nameInput.focus();
+}
+function closePlanModal() { document.getElementById('planModal').style.display='none'; editingPlanId=null; }
+function validateFormPayload(payload) {
+    clearErrors(); let valid = true;
+    if (!payload.plan_name) { document.getElementById('planNameError').textContent='Plan name is required'; valid=false; }
+    if (!Number.isFinite(Number(payload.amount)) || Number(payload.amount)<=0) { document.getElementById('amountError').textContent='Amount must be a positive number'; valid=false; }
+    if (!Number.isInteger(Number(payload.duration_days)) || Number(payload.duration_days)<=0) { document.getElementById('durationError').textContent='Duration must be a positive whole number'; valid=false; }
+    if (!['active','inactive'].includes(payload.status)) { document.getElementById('statusError').textContent='Invalid status selected'; valid=false; }
+    return valid;
+}
+async function savePlan() {
+    const payload = {
+        plan_name: document.getElementById('planNameInput').value.trim(),
+        amount: document.getElementById('amountInput').value,
+        duration_days: document.getElementById('durationInput').value,
+        features: document.getElementById('featuresInput').value.trim(),
+        status: document.getElementById('statusInput').value
+    };
+    if (!validateFormPayload(payload)) return;
+    const endpoint = editingPlanId ? `/api/admin/subscription-plans/${editingPlanId}` : '/api/admin/subscription-plans';
+    const method = editingPlanId ? 'PUT' : 'POST';
+    try {
+        const response = await fetch(endpoint, { method, headers:{'Content-Type':'application/json'}, credentials:'include', body:JSON.stringify(payload) });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            const e = data.errors || {};
+            if (e.plan_name) document.getElementById('planNameError').textContent = e.plan_name;
+            if (e.amount) document.getElementById('amountError').textContent = e.amount;
+            if (e.duration_days) document.getElementById('durationError').textContent = e.duration_days;
+            if (e.features) document.getElementById('featuresError').textContent = e.features;
+            if (e.status) document.getElementById('statusError').textContent = e.status;
+            throw new Error(data.error || 'Failed to save plan');
+        }
+        closePlanModal();
+        await refreshPlans();
+        alert(data.message || 'Plan saved successfully');
+    } catch (error) {
+        const hasFieldError = ['planNameError','amountError','durationError','statusError'].some(id => document.getElementById(id).textContent);
+        if (!hasFieldError) alert(error.message);
+    }
+}
+async function deactivatePlan(planId) {
+    if (!confirm('Deactivate this plan? Existing active subscriptions will continue until expiry.')) return;
+    try {
+        const response = await fetch(`/api/admin/subscription-plans/${planId}/deactivate`, { method:'POST', credentials:'include' });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.error || 'Failed to deactivate plan');
+        await refreshPlans();
+        alert(data.message || 'Plan deactivated');
+    } catch (error) { alert(error.message); }
+}
+function confirmNotify() { return confirm('Send subscription plan update notification to artists?'); }
+async function refreshPlans() {
+    const response = await fetch('/api/admin/subscription-plans', { credentials:'include' });
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || 'Failed to load plans');
+    plans = data.plans || [];
+    renderPlans();
+}
+document.addEventListener('DOMContentLoaded', function() {
+    renderPlans();
+    window.onclick = function(event) { if (event.target === document.getElementById('planModal')) closePlanModal(); };
+});
+</script>
+{% endblock %}

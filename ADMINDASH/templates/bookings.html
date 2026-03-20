@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Bookings Management | CreoVibe Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --text-dark: #2d3748;
+        --text-gray: #718096;
+        --border-color: #e2e8f0;
+        --bg-light: #f7fafc;
+    }
+    .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    .page-title { font-size:18px; font-weight:600; color:#1f2937; margin:0; }
+    .action-icon-btn { width:28px; height:28px; border-radius:5px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; cursor:pointer; transition:all 0.2s; border:none; background:white; }
+    .btn-view { background:var(--primary-gradient); color:white; }
+    .btn-edit { border:1.5px solid #667eea; color:#667eea; }
+    .btn-cancel { border:1.5px solid #e53e3e; color:#e53e3e; }
+    .btn-view:hover { opacity:0.9; transform:translateY(-1px); }
+    .btn-edit:hover { background:#f0f4ff; }
+    .btn-cancel:hover { background:#fef2f2; }
+    .status-badge { padding:2px 8px; border-radius:4px; font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:0.05em; }
+    .status-confirmed { background:#f0fdf4; color:#16a34a; }
+    .status-pending { background:#fffbeb; color:#d97706; }
+    .status-cancelled { background:#fef2f2; color:#dc2626; }
+    .status-completed { background:#eff6ff; color:#2563eb; }
+    .table-container { background:white; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,0.06); border:1px solid #f3f4f6; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; }
+    th { padding:8px 12px; font-size:11px; text-transform:uppercase; color:#6b7280; font-weight:600; background:#fafafa; text-align:left; border-bottom:1px solid #f3f4f6; }
+    td { padding:8px 12px; font-size:13px; color:#1f2937; border-bottom:1px solid #f3f4f6; }
+    .amount-cell { font-weight:600; color:#1f2937; }
+    .modal-overlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; backdrop-filter:blur(4px); justify-content:center; align-items:center; padding:20px; }
+    .modal-content { background:white; width:100%; max-width:440px; border-radius:10px; overflow:hidden; animation:modalFadeUp 0.3s ease-out; }
+    @keyframes modalFadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    .modal-header { background:var(--primary-gradient); padding:14px 18px; color:white; display:flex; justify-content:space-between; align-items:center; }
+    .modal-header h3 { margin:0; font-size:15px; font-weight:600; }
+    .modal-body { padding:16px 18px; max-height:70vh; overflow-y:auto; }
+    .detail-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+    .detail-item { margin-bottom:8px; }
+    .detail-label { font-size:11px; color:var(--text-gray); font-weight:600; text-transform:uppercase; margin-bottom:4px; }
+    .detail-value { font-size:13px; color:var(--text-dark); font-weight:600; }
+    .form-group { margin-bottom:12px; }
+    .form-label { display:block; font-size:12px; font-weight:600; color:#4a5568; margin-bottom:4px; }
+    .form-control { width:100%; padding:7px 10px; border:1px solid #e2e8f0; border-radius:6px; font-size:13px; transition:border-color 0.2s; box-sizing:border-box; }
+    .form-control:focus { outline:none; border-color:#667eea; box-shadow:0 0 0 3px rgba(102,126,234,0.1); }
+    .modal-footer { padding:12px 18px; border-top:1px solid var(--border-color); display:flex; justify-content:flex-end; gap:8px; background:#f8fafc; }
+    .btn-modal { padding:5px 12px; border-radius:6px; font-weight:600; cursor:pointer; font-size:12px; transition:all 0.2s; }
+    .btn-modal-cancel { background:white; border:1.5px solid #667eea; color:#667eea; }
+    .btn-modal-save { background:var(--primary-gradient); border:none; color:white; }
+    .btn-modal-cancel:hover { background:#f0f0ff; }
+    .modal-close-btn { cursor:pointer; background:none; border:none; color:white; font-size:18px; display:flex; align-items:center; padding:0; }
+    .modal-close-btn:hover { opacity:0.8; }
+</style>
+{% endblock %}
+
+{% block page_title %}Bookings Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2 class="page-title">Bookings Management ({{ bookings|length }})</h2>
+</div>
+
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Client</th>
+                <th>Artist</th>
+                <th>Slot Date</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for booking in bookings %}
+            <tr id="booking-row-{{ booking.id }}">
+                <td>#{{ booking.id }}</td>
+                <td>{{ booking.client }}</td>
+                <td>{{ booking.artist }}</td>
+                <td>{{ booking.date }}</td>
+                <td class="amount-cell">{{ booking.amount }}</td>
+                <td>
+                    <span class="status-badge status-{{ booking.status.lower() }}">
+                        {{ booking.status }}
+                    </span>
+                </td>
+                <td>
+                    <div style="display:flex; gap:4px;">
+                        <button class="action-icon-btn btn-view"
+                                onclick="openViewModal({{ booking.id }})" title="View">
+                            <i class="bi bi-eye-fill"></i>
+                        </button>
+                        <button class="action-icon-btn btn-edit"
+                                onclick="openEditModal({{ booking.id }}, '{{ booking.status }}')" title="Edit">
+                            <i class="bi bi-pencil-fill"></i>
+                        </button>
+                        <button class="action-icon-btn btn-cancel"
+                                onclick="openCancelModal({{ booking.id }})" title="Cancel">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- View Booking Modal -->
+<div class="modal-overlay" id="viewModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Booking Details</h3>
+            <button class="modal-close-btn" onclick="closeModal('viewModal')">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="viewModalBody">
+            <div style="text-align:center; padding:40px;">
+                <i class="bi bi-arrow-repeat" style="font-size:24px; color:#667eea;"></i>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal btn-modal-cancel" onclick="closeModal('viewModal')">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Status Modal -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Update Booking Status</h3>
+            <button class="modal-close-btn" onclick="closeModal('editModal')">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p style="color:var(--text-gray); font-size:14px; margin-bottom:24px;">
+                Update the status for Booking #<span id="editBookingId"></span>
+            </p>
+            <div class="form-group">
+                <label class="form-label">New Status</label>
+                <select class="form-control" id="statusSelect">
+                    <option value="pending">Pending</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal btn-modal-cancel" onclick="closeModal('editModal')">Cancel</button>
+            <button class="btn-modal btn-modal-save" onclick="saveStatus()">Update Status</button>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Booking Modal -->
+<div class="modal-overlay" id="cancelModal">
+    <div class="modal-content">
+        <div class="modal-header" style="background:#e53e3e;">
+            <h3>Cancel Booking</h3>
+            <button class="modal-close-btn" onclick="closeModal('cancelModal')">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div style="text-align:center; margin-bottom:24px;">
+                <i class="bi bi-exclamation-triangle-fill"
+                   style="font-size:48px; color:#e53e3e; margin-bottom:16px; display:block;"></i>
+                <h4 style="margin:0; font-size:18px;">Confirm Cancellation</h4>
+                <p style="color:var(--text-gray); font-size:14px; margin-top:8px;">
+                    Are you sure you want to cancel Booking #<span id="cancelBookingId"></span>?
+                </p>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Reason for Cancellation</label>
+                <textarea class="form-control" id="cancelReason" rows="3"
+                          placeholder="Explain why this booking is being cancelled..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-modal btn-modal-cancel" onclick="closeModal('cancelModal')">No, Keep It</button>
+            <button class="btn-modal btn-modal-save" style="background:#e53e3e;"
+                    onclick="confirmCancellation()">Confirm Cancellation</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+    document.body.style.overflow = 'auto';
+}
+
+async function openViewModal(id) {
+    const modal = document.getElementById('viewModal');
+    const body = document.getElementById('viewModalBody');
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    body.innerHTML = '<div style="text-align:center; padding:40px;"><i class="bi bi-arrow-repeat" style="font-size:24px; color:#667eea;"></i></div>';
+    try {
+        const response = await fetch(`/api/bookings/${id}`);
+        const data = await response.json();
+        if (!data.success) throw new Error(data.error);
+        const b = data.booking;
+        body.innerHTML = `
+            <div class="detail-grid">
+                <div class="detail-item"><div class="detail-label">Booking ID</div><div class="detail-value">#${b.Booking_ID}</div></div>
+                <div class="detail-item"><div class="detail-label">Status</div><div class="detail-value"><span class="status-badge status-${b.Booking_Status.toLowerCase()}">${b.Booking_Status}</span></div></div>
+                <div class="detail-item"><div class="detail-label">Client Name</div><div class="detail-value">${b.client_name}</div></div>
+                <div class="detail-item"><div class="detail-label">Client Phone</div><div class="detail-value">${b.client_phone || 'N/A'}</div></div>
+                <div class="detail-item"><div class="detail-label">Artist Name</div><div class="detail-value">${b.artist_name}</div></div>
+                <div class="detail-item"><div class="detail-label">Category</div><div class="detail-value">${b.category}</div></div>
+            </div>
+            <hr style="border:0; border-top:1px solid var(--border-color); margin:20px 0;">
+            <div class="detail-grid">
+                <div class="detail-item"><div class="detail-label">Date</div><div class="detail-value">${b.Slot_Date}</div></div>
+                <div class="detail-item"><div class="detail-label">Type</div><div class="detail-value">${b.Slot_type || 'Standard'}</div></div>
+                <div class="detail-item"><div class="detail-label">Time</div><div class="detail-value">${b.Start_Time} - ${b.End_Time}</div></div>
+                <div class="detail-item"><div class="detail-label">Booked At</div><div class="detail-value">${b.Booked_At}</div></div>
+            </div>
+            <hr style="border:0; border-top:1px solid var(--border-color); margin:20px 0;">
+            <h4 style="margin:0 0 16px; font-size:14px; text-transform:uppercase; color:var(--text-gray);">Payment Information</h4>
+            <div class="detail-grid">
+                <div class="detail-item"><div class="detail-label">Amount</div><div class="detail-value" style="color:#2d3748; font-size:18px;">₹${parseFloat(b.amount).toLocaleString('en-IN',{minimumFractionDigits:2})}</div></div>
+                <div class="detail-item"><div class="detail-label">Transaction ID</div><div class="detail-value">${b.transaction_id || 'N/A'}</div></div>
+                <div class="detail-item"><div class="detail-label">Method</div><div class="detail-value">${b.payment_method || 'N/A'}</div></div>
+                <div class="detail-item"><div class="detail-label">Payment Status</div><div class="detail-value">${b.payment_status || 'N/A'}</div></div>
+            </div>
+            ${b.Booking_Status === 'cancelled' ? `
+                <div style="background:#fff5f5; padding:16px; border-radius:8px; margin-top:20px; border:1px solid #fed7d7;">
+                    <div class="detail-label" style="color:#c53030;">Cancellation Reason</div>
+                    <div class="detail-value" style="color:#c53030;">${b.cancellation_reason || 'N/A'}</div>
+                    <div style="font-size:11px; color:#e53e3e; margin-top:4px;">Cancelled on ${b.cancelled_at}</div>
+                </div>` : ''}`;
+    } catch (error) {
+        body.innerHTML = `<div style="text-align:center; padding:20px; color:#e53e3e;">Failed to load booking: ${error.message}</div>`;
+    }
+}
+
+let currentEditingId = null;
+function openEditModal(id, currentStatus) {
+    currentEditingId = id;
+    document.getElementById('editBookingId').textContent = id;
+    document.getElementById('statusSelect').value = currentStatus.toLowerCase();
+    document.getElementById('editModal').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+async function saveStatus() {
+    const status = document.getElementById('statusSelect').value;
+    const btn = document.querySelector('#editModal .btn-modal-save');
+    const originalText = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Updating...';
+    try {
+        const response = await fetch(`/api/bookings/${currentEditingId}`, {
+            method: 'PUT',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({status: status})
+        });
+        const data = await response.json();
+        if (data.success) { btn.style.background = '#48bb78'; btn.textContent = 'Updated Successfully!'; setTimeout(() => location.reload(), 1000); }
+        else throw new Error(data.error);
+    } catch (error) { alert(`Error: ${error.message}`); btn.disabled = false; btn.textContent = originalText; }
+}
+
+let currentCancellingId = null;
+function openCancelModal(id) {
+    currentCancellingId = id;
+    document.getElementById('cancelBookingId').textContent = id;
+    document.getElementById('cancelReason').value = '';
+    document.getElementById('cancelModal').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+}
+
+async function confirmCancellation() {
+    const reason = document.getElementById('cancelReason').value;
+    const btn = document.querySelector('#cancelModal .btn-modal-save');
+    const originalText = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Cancelling...';
+    try {
+        const response = await fetch(`/api/bookings/${currentCancellingId}/cancel`, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({reason: reason})
+        });
+        const data = await response.json();
+        if (data.success) { btn.style.background = '#48bb78'; btn.textContent = 'Cancelled Successfully!'; setTimeout(() => location.reload(), 1000); }
+        else throw new Error(data.error);
+    } catch (error) { alert(`Error: ${error.message}`); btn.disabled = false; btn.textContent = originalText; }
+}
+
+window.onclick = function(event) {
+    ['viewModal','editModal','cancelModal'].forEach(mId => {
+        if (event.target == document.getElementById(mId)) closeModal(mId);
+    });
+}
+</script>
+{% endblock %}

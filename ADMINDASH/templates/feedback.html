@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Feedback Management | CreoVibe Admin{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}">
+<style>
+.tab-bar { display:flex; gap:8px; margin-bottom:16px; }
+.tab-btn { padding:5px 14px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer; border:1.5px solid #667eea; color:#667eea; background:white; transition:all 0.2s; }
+.tab-btn.active { background:linear-gradient(135deg,#667eea 0%,#764ba2 100%); color:white; border:none; }
+</style>
+{% endblock %}
+
+{% block page_title %}Feedback Management{% endblock %}
+
+{% block content %}
+<div class="page-container">
+
+    <div class="header-section">
+        <h2>Feedback Management ({{ feedback_count }} active{% if deleted_count > 0 %}, {{ deleted_count }} deleted{% endif %})</h2>
+    </div>
+
+    {% set total_reviews = feedbacks|length %}
+    {% set total_rating = namespace(value=0) %}
+    {% set five_stars = namespace(value=0) %}
+    {% for f in feedbacks %}
+        {% set total_rating.value = total_rating.value + f.Rating|float %}
+        {% if f.Rating|int == 5 %}{% set five_stars.value = five_stars.value + 1 %}{% endif %}
+    {% endfor %}
+    {% set avg_rating = (total_rating.value / total_reviews)|round(1) if total_reviews > 0 else 0 %}
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">Total Reviews</span>
+            <span class="stat-value">{{ total_reviews }}</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Average Rating</span>
+            <span class="stat-value">{{ avg_rating }} <span style="font-size:16px; color:var(--star-gold);">★</span></span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">5 Star Ratings</span>
+            <span class="stat-value">{{ five_stars.value }}</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">Deleted</span>
+            <span class="stat-value" style="color:#dc2626;">{{ deleted_count }}</span>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+        <button class="tab-btn active" onclick="showTab('active', this)">
+            Active ({{ feedback_count }})
+        </button>
+        <button class="tab-btn" onclick="showTab('deleted', this)">
+            🗑️ Deleted ({{ deleted_count }})
+        </button>
+    </div>
+
+    <!-- ── ACTIVE FEEDBACK ── -->
+    <div id="tab-active">
+        {% if feedbacks and feedbacks|length > 0 %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th><th>Client</th><th>Artist</th><th>Rating</th>
+                        <th>Comment</th><th>Date</th><th>Visibility</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in feedbacks %}
+                    <tr id="feedback-row-{{ row.Feedback_ID }}">
+                        <td>#{{ row.Feedback_ID }}</td>
+                        <td><strong>{{ row.Client_Name }}</strong></td>
+                        <td>{{ row.Artist_Name }}</td>
+                        <td>
+                            <div class="stars">
+                                {% for i in range(5) %}
+                                    <i class="bi bi-star-fill{% if i >= row.Rating|int %} star-empty{% endif %}"></i>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="comments-text" title="{{ row.Comments }}">"{{ row.Comments }}"</td>
+                        <td class="date-text">{{ row.Feedback_Created_Date }}</td>
+                        <td>
+                            <span id="visibility-badge-{{ row.Feedback_ID }}"
+                                  style="font-size:11px; padding:2px 8px; border-radius:4px; font-weight:600;
+                                         background:{{ '#f0fdf4' if row.is_visible else '#fef2f2' }};
+                                         color:{{ '#16a34a' if row.is_visible else '#dc2626' }};">
+                                {{ 'Visible' if row.is_visible else 'Hidden' }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display:flex; gap:4px;">
+                                <button class="action-icon-btn"
+                                        id="toggle-btn-{{ row.Feedback_ID }}"
+                                        style="border:1.5px solid #667eea; color:#667eea; background:white;
+                                               width:28px; height:28px; border-radius:5px; cursor:pointer;
+                                               display:inline-flex; align-items:center; justify-content:center;"
+                                        onclick="toggleVisibility({{ row.Feedback_ID }}, {{ row.is_visible }})"
+                                        title="{{ 'Hide' if row.is_visible else 'Show' }}">
+                                    <i class="bi bi-{{ 'eye-slash-fill' if row.is_visible else 'eye-fill' }}"></i>
+                                </button>
+                                <button class="action-icon-btn btn-delete"
+                                        onclick="softDelete({{ row.Feedback_ID }})" title="Delete">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-chat-left-text-fill"></i>
+            <h3 style="color:var(--text-dark); margin-bottom:12px;">No Active Feedback</h3>
+            <p style="color:var(--text-gray);">When clients leave reviews, they will appear here.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ── DELETED FEEDBACK ── -->
+    <div id="tab-deleted" style="display:none;">
+        {% if deleted_feedbacks and deleted_feedbacks|length > 0 %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th><th>Client</th><th>Artist</th><th>Rating</th>
+                        <th>Comment</th><th>Date</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in deleted_feedbacks %}
+                    <tr id="deleted-row-{{ row.Feedback_ID }}" style="background:#fff5f5; opacity:0.85;">
+                        <td>#{{ row.Feedback_ID }}</td>
+                        <td><strong>{{ row.Client_Name }}</strong></td>
+                        <td>{{ row.Artist_Name }}</td>
+                        <td>
+                            <div class="stars">
+                                {% for i in range(5) %}
+                                    <i class="bi bi-star-fill{% if i >= row.Rating|int %} star-empty{% endif %}"></i>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td class="comments-text" title="{{ row.Comments }}">"{{ row.Comments }}"</td>
+                        <td class="date-text">{{ row.Feedback_Created_Date }}</td>
+                        <td>
+                            <div style="display:flex; gap:4px;">
+                                <!-- Retrieve -->
+                                <button class="action-icon-btn"
+                                        style="border:1.5px solid #16a34a; color:#16a34a; background:white;
+                                               width:28px; height:28px; border-radius:5px; cursor:pointer;
+                                               display:inline-flex; align-items:center; justify-content:center;"
+                                        onclick="retrieveFeedback({{ row.Feedback_ID }})"
+                                        title="Retrieve feedback">
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                </button>
+                                <!-- Permanent delete -->
+                                <button class="action-icon-btn btn-delete"
+                                        onclick="permanentDelete({{ row.Feedback_ID }})"
+                                        title="Permanently delete">
+                                    <i class="bi bi-trash-fill"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-trash"></i>
+            <h3 style="color:var(--text-dark); margin-bottom:12px;">No Deleted Feedback</h3>
+            <p style="color:var(--text-gray);">Deleted feedback will appear here and can be retrieved.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(tab, btn) {
+    document.getElementById('tab-active').style.display = tab === 'active' ? 'block' : 'none';
+    document.getElementById('tab-deleted').style.display = tab === 'deleted' ? 'block' : 'none';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+async function toggleVisibility(feedbackId, currentVisibility) {
+    try {
+        const res = await fetch(`/api/admin/feedback/${feedbackId}/toggle-visibility`, { method:'POST', credentials:'include' });
+        const data = await res.json();
+        if (!data.success) { alert('Error: ' + data.error); return; }
+        const isNowVisible = data.is_visible === 1;
+        const badge = document.getElementById(`visibility-badge-${feedbackId}`);
+        if (badge) {
+            badge.textContent = isNowVisible ? 'Visible' : 'Hidden';
+            badge.style.background = isNowVisible ? '#f0fdf4' : '#fef2f2';
+            badge.style.color = isNowVisible ? '#16a34a' : '#dc2626';
+        }
+        const btn = document.getElementById(`toggle-btn-${feedbackId}`);
+        if (btn) {
+            btn.title = isNowVisible ? 'Hide' : 'Show';
+            btn.innerHTML = `<i class="bi bi-${isNowVisible ? 'eye-slash-fill' : 'eye-fill'}"></i>`;
+        }
+    } catch(e) { alert('Network error'); }
+}
+
+async function softDelete(feedbackId) {
+    if (!confirm('Delete this feedback? You can retrieve it later from the Deleted tab.')) return;
+    try {
+        const res = await fetch(`/api/admin/feedback/${feedbackId}/soft-delete`, { method:'POST', credentials:'include' });
+        const data = await res.json();
+        if (!data.success) { alert('Error: ' + data.error); return; }
+        const row = document.getElementById(`feedback-row-${feedbackId}`);
+        if (row) { row.style.opacity='0'; row.style.transition='opacity 0.3s'; setTimeout(()=>location.reload(), 300); }
+    } catch(e) { alert('Network error'); }
+}
+
+async function retrieveFeedback(feedbackId) {
+    if (!confirm('Retrieve this feedback? It will appear back in the Active tab.')) return;
+    try {
+        const res = await fetch(`/api/admin/feedback/${feedbackId}/retrieve`, { method:'POST', credentials:'include' });
+        const data = await res.json();
+        if (!data.success) { alert('Error: ' + data.error); return; }
+        alert('✅ Feedback retrieved successfully!');
+        location.reload();
+    } catch(e) { alert('Network error'); }
+}
+
+async function permanentDelete(feedbackId) {
+    if (!confirm('⚠️ Permanently delete? This CANNOT be undone!')) return;
+    try {
+        const res = await fetch(`/api/admin/feedback/${feedbackId}`, { method:'DELETE', credentials:'include' });
+        const data = await res.json();
+        if (!data.success) { alert('Error: ' + data.error); return; }
+        const row = document.getElementById(`deleted-row-${feedbackId}`);
+        if (row) { row.style.opacity='0'; row.style.transition='opacity 0.3s'; setTimeout(()=>row.remove(), 300); }
+    } catch(e) { alert('Network error'); }
+}
+</script>
+{% endblock %}
